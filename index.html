@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma de Ingeniería Detallado | GVP-Inventario</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        glass: {
+                            50: 'rgba(255, 255, 255, 0.03)',
+                            100: 'rgba(255, 255, 255, 0.05)',
+                            200: 'rgba(255, 255, 255, 0.08)',
+                            300: 'rgba(255, 255, 255, 0.12)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at 50% 0%, #0b1329 0%, #020617 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 50px 0 rgba(0, 0, 0, 0.6);
+        }
+        .gantt-active-cell {
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .gantt-active-cell:hover {
+            transform: scale(1.04);
+            z-index: 30;
+            box-shadow: 0 0 24px rgba(52, 211, 153, 0.8);
+            background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+        }
+        .gantt-wait-cell {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .gantt-wait-cell:hover {
+            transform: scale(1.04);
+            z-index: 30;
+            box-shadow: 0 0 24px rgba(251, 146, 60, 0.8);
+            background: linear-gradient(135deg, #fb923c 0%, #d97706 100%);
+        }
+        .tooltip-custom {
+            visibility: hidden;
+            position: absolute;
+            bottom: 135%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: #f8fafc;
+            text-align: left;
+            padding: 14px 18px;
+            border-radius: 12px;
+            width: 320px;
+            z-index: 50;
+            opacity: 0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.85);
+            border: 1px solid rgba(255,255,255,0.15);
+            font-size: 0.8rem;
+            line-height: 1.55;
+            pointer-events: none;
+        }
+        .tooltip-custom::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: rgba(30, 41, 59, 0.95) transparent transparent transparent;
+        }
+        .gantt-active-cell:hover .tooltip-custom,
+        .gantt-wait-cell:hover .tooltip-custom {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(-2px);
+        }
+        /* Smart positioning for edge columns (S13-S16) to avoid clipping on screen edge */
+        .tooltip-right-align {
+            left: auto !important;
+            right: 0 !important;
+            transform: none !important;
+        }
+        .tooltip-right-align::after {
+            left: auto !important;
+            right: 18px !important;
+            margin-left: 0 !important;
+        }
+        .gantt-active-cell:hover .tooltip-right-align,
+        .gantt-wait-cell:hover .tooltip-right-align {
+            transform: translateY(-2px) !important;
+        }
+        /* Elevated Layering System */
+        tr:hover {
+            position: relative;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 font-sans overflow-x-hidden">
+    <div class="w-full space-y-8">
+        
+        <!-- Header -->
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 border-b border-slate-800 pb-6">
+            <div>
+                <span class="px-3.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-semibold uppercase tracking-wider border border-emerald-500/20">
+                    Ingeniería de Software & Arquitectura
+                </span>
+                <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mt-2">
+                    GVP-Inventario: Gantt de Ingeniería
+                </h1>
+                <p class="text-slate-400 text-sm md:text-base mt-2">
+                    Seguimiento detallado de Levantamiento del Backend, UI Frontend, Base de Datos y Bitácoras de Discusión en 16 Semanas.
+                </p>
+            </div>
+            
+            <div class="flex flex-wrap gap-4">
+                <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-5 py-2.5 text-center min-w-[110px]">
+                    <span class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Duración</span>
+                    <span class="text-lg font-bold text-white">4 Meses</span>
+                </div>
+                <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-5 py-2.5 text-center min-w-[110px]">
+                    <span class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Semanas</span>
+                    <span class="text-lg font-bold text-emerald-400">16 Semanas</span>
+                </div>
+                <div class="bg-slate-900/60 border border-slate-800 rounded-xl px-5 py-2.5 text-center min-w-[110px]">
+                    <span class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">Metodología</span>
+                    <span class="text-lg font-bold text-blue-400">Scrum / Ágil</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0-2.21 3.58-4 8-4s8 1.79 8 4m0 5c0 2.21-3.58 4-8 4s-8-1.79-8-4"></path></svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Base de Datos & Backend</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Modelado relacional robusto, migraciones, controladores REST y directivas de seguridad.</p>
+                </div>
+            </div>
+            
+            <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Interfaz Frontend Premium</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Estilos en Vidrio Esmerilado (Glassmorphism), adaptabilidad responsiva y controles interactivos.</p>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"></path></svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Bitácoras de Discusiones</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Retrospectivas de desarrollo y debates de diseño técnico registrados en cada hito.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Gantt Chart Table Container (Perfect Full-Screen Width & Hover-friendly Overflow) -->
+        <div class="glass-panel rounded-2xl border border-slate-800 relative z-15">
+            <table class="w-full border-collapse text-left table-fixed">
+                <thead>
+                    <!-- Month Headers -->
+                    <tr class="border-b border-slate-800 bg-slate-900/60">
+                        <th class="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider w-[36%] sticky left-0 bg-[#0b1329] z-10 rounded-tl-2xl">
+                            Módulos, Tareas y Levantamiento de Sistemas
+                        </th>
+                        <th colspan="4" class="p-4 text-xs font-bold text-center text-emerald-400 border-l border-slate-800 bg-emerald-500/5 w-[16%]">
+                            1er Mes (16 Feb – 16 Mar)
+                        </th>
+                        <th colspan="4" class="p-4 text-xs font-bold text-center text-blue-400 border-l border-slate-800 bg-blue-500/5 w-[16%]">
+                            2do Mes (17 Mar – 16 Abr)
+                        </th>
+                        <th colspan="4" class="p-4 text-xs font-bold text-center text-purple-400 border-l border-slate-800 bg-purple-500/5 w-[16%]">
+                            3er Mes (17 Abr – 16 May)
+                        </th>
+                        <th colspan="4" class="p-4 text-xs font-bold text-center text-orange-400 border-l border-slate-800 bg-orange-500/5 w-[16%] rounded-tr-2xl">
+                            4to Mes (17 May – 16 Jun)
+                        </th>
+                    </tr>
+                    <!-- Week Numbers -->
+                    <tr class="border-b border-slate-800 bg-[#070b18] text-center text-xs font-semibold text-slate-400">
+                        <th class="p-3 text-left sticky left-0 bg-[#070b18] border-r border-slate-800 z-10 w-[36%]">Identificador & Plan de Ingeniería</th>
+                        <!-- Month 1 Weeks -->
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S1</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S2</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S3</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-emerald-400">S4</th>
+                        <!-- Month 2 Weeks -->
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S5</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S6</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-blue-400">S7</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-blue-400">S8</th>
+                        <!-- Month 3 Weeks -->
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S9</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%]">S10</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-purple-400">S11</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-purple-400">S12</th>
+                        <!-- Month 4 Weeks -->
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-orange-400 font-bold">S13</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-orange-400 font-bold">S14</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-orange-400 font-bold">S15</th>
+                        <th class="p-3 border-l border-slate-800 w-[4%] text-orange-400 font-bold">S16</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/40 text-sm">
+                    
+                    <!-- 1. PLANIFICACIÓN -->
+                    <tr class="bg-emerald-500/5 group">
+                        <td class="p-4 font-bold text-emerald-400 uppercase tracking-wide sticky left-0 bg-[#0d1a33] group-hover:bg-[#122345] border-r border-slate-850 transition-colors z-10">
+                            1. Planificación, DB & Entornos
+                        </td>
+                        <td colspan="16" class="p-4 bg-emerald-500/[0.01]"></td>
+                    </tr>
+                    
+                    <!-- DB & ER -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-01
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Base de Datos] Modelado Relacional & Tablas</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-emerald-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        16 Feb – 01 Mar (S1 a S2)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-01] Modelado Relacional & Tablas (S1)</strong><br>
+                                    • <b>Inicio:</b> 16 Feb | <b>Fin:</b> 22 Feb<br>
+                                    • <b>DB:</b> Diseño del diagrama E-R en MySQL Workbench.<br>
+                                    • <b>Tablas:</b> Modelado de tablas principales (users, almacenes, recursos, movimientos, incidencias, pivot almacen_user).<br>
+                                    • <b>Claves:</b> Definición de relaciones 1:N y N:M con integridad referencial.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-01] Modelado Relacional & Tablas (S2)</strong><br>
+                                    • <b>Inicio:</b> 23 Feb | <b>Fin:</b> 01 Mar<br>
+                                    • <b>DB:</b> Optimización de índices en llaves foráneas (`almacen_id`, `recurso_id`).<br>
+                                    • <b>Pivotes:</b> Creación del campo `tipo_acceso` en la relación almacen_user.<br>
+                                    • <b>Logs:</b> Diseño de la tabla de auditoría para movimientos históricos.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- UI Glassmorphism -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-02
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Frontend] UI Glassmorphism & Temas HSL</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-emerald-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        23 Feb – 08 Mar (S2 a S3)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-02] UI Glassmorphism & HSL (S2)</strong><br>
+                                    • <b>Inicio:</b> 23 Feb | <b>Fin:</b> 01 Mar<br>
+                                    • <b>Paleta:</b> Creación de variables HSL translúcidas para efectos de cristal.<br>
+                                    • <b>Glass:</b> Definición de la clase base `.glass-panel` con `backdrop-filter: blur(20px)` y bordes semi-transparentes.<br>
+                                    • <b>Tipografía:</b> Importación e integración de Outfit y Plus Jakarta Sans.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-02] UI Glassmorphism & HSL (S3)</strong><br>
+                                    • <b>Inicio:</b> 02 Mar | <b>Fin:</b> 08 Mar<br>
+                                    • <b>Modes:</b> Configuración de tokens para Light y Dark Mode coordinados.<br>
+                                    • <b>CSS:</b> Definición del archivo global `index.css` con variables CSS adaptativas.<br>
+                                    • <b>Micro-animations:</b> Configuración de transiciones de escala para elementos hover.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Backend Setup -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-03
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Backend] Entorno Laravel, Node & Vite</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-emerald-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        02 Mar – 08 Mar (S3)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-03] Laravel, Node & Vite Setup (S3)</strong><br>
+                                    • <b>Inicio:</b> 02 Mar | <b>Fin:</b> 08 Mar<br>
+                                    • <b>Laravel:</b> Instalación limpia de Laravel 10+, configuración del entorno .env.<br>
+                                    • <b>Vite:</b> Setup del compilador de assets e integración de Tailwind CSS.<br>
+                                    • <b>Eloquent:</b> Creación de Modelos Laravel con relaciones básicas (`User`, `Almacen`, `Recurso`, `Incidencia`).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+
+                    <!-- 2. SPRINT 1 -->
+                    <tr class="bg-blue-500/5 group">
+                        <td class="p-4 font-bold text-blue-400 uppercase tracking-wide sticky left-0 bg-[#0e1c31] group-hover:bg-[#132742] border-r border-slate-850 transition-colors z-10">
+                            2. Sprint 1: Acceso, Roles & Ambientes
+                        </td>
+                        <td colspan="16" class="p-4 bg-blue-500/[0.01]"></td>
+                    </tr>
+
+                    <!-- Registrar Áreas -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-04
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[CRUD Areas] Lógica de Áreas/Almacenes</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-blue-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        09 Mar – 16 Mar (S4)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-04] CRUD de Almacenes (S4)</strong><br>
+                                    • <b>Inicio:</b> 09 Mar | <b>Fin:</b> 16 Mar<br>
+                                    • <b>Backend:</b> Creación del AlmacenController y sus rutas RESTful.<br>
+                                    • <b>Frontend:</b> Maquetación de las vistas Blade index, create, edit y show con estética de vidrio traslúcido.<br>
+                                    • <b>Form:</b> Validación de datos de entrada (código, nombre, capacidad física).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Roles RBAC -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-05
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[RBAC] Estructura de Roles & Middleware</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-blue-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        09 Mar – 23 Mar (S4 a S5)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-05] Estructura Roles RBAC (S4)</strong><br>
+                                    • <b>Inicio:</b> 09 Mar | <b>Fin:</b> 16 Mar<br>
+                                    • <b>Backend:</b> Creación de los roles principales (Administrador, Director, Docente_Pip, Personal).<br>
+                                    • <b>DB:</b> Registros base de roles en las migraciones de usuarios.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-05] Middleware de Intercepción (S5)</strong><br>
+                                    • <b>Inicio:</b> 17 Mar | <b>Fin:</b> 23 Mar<br>
+                                    • <b>Backend:</b> Creación del middleware 'CheckRole' para intercepción de peticiones HTTP.<br>
+                                    • <b>Frontend:</b> Condicionales en la barra de navegación lateral para ocultar accesos según rol.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Granular Access -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-06
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Granular] Accesos por Aula (Pivot & @can)</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-blue-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        17 Mar – 30 Mar (S5 a S6)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-06] Pivot de Acceso Local (S5)</strong><br>
+                                    • <b>Inicio:</b> 17 Mar | <b>Fin:</b> 23 Mar<br>
+                                    • <b>Backend:</b> Creación del método puedeGestionarAlmacen() en el Modelo User.<br>
+                                    • <b>DB:</b> Relación de claves en la tabla pivot almacen_user.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-06] Directivas de Vista @can (S6)</strong><br>
+                                    • <b>Inicio:</b> 24 Mar | <b>Fin:</b> 30 Mar<br>
+                                    • <b>Frontend:</b> Inyección de directivas @can en las plantillas Blade de Almacenes.<br>
+                                    • <b>Niveles:</b> Restricciones según tipo_acceso (solo_lectura, colaborador, responsable).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+
+                    <!-- 3. SPRINT 2 -->
+                    <tr class="bg-indigo-500/5 group">
+                        <td class="p-4 font-bold text-indigo-400 uppercase tracking-wide sticky left-0 bg-[#0f1b34] group-hover:bg-[#142646] border-r border-slate-850 transition-colors z-10">
+                            3. Sprint 2: Registro de Incidencias & Inventario de Recursos
+                        </td>
+                        <td colspan="16" class="p-4 bg-indigo-500/[0.01]"></td>
+                    </tr>
+
+                    <!-- Usuarios -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-07
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Usuarios] Perfiles & Control Docentes/Técnicos</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-indigo-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        31 Mar – 16 Abr (S7 a S8)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-07] Control Técnico de Usuarios (S7)</strong><br>
+                                    • <b>Inicio:</b> 31 Mar | <b>Fin:</b> 06 Abr<br>
+                                    • <b>Backend:</b> UserController para administrar perfiles de Docentes PIP y Personal Técnico.<br>
+                                    • <b>DB:</b> Relaciones de auditoría para saber qué usuario asigna cada recurso.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-07] Vistas Blade de Usuarios (S8)</strong><br>
+                                    • <b>Inicio:</b> 07 Abr | <b>Fin:</b> 16 Abr<br>
+                                    • <b>Frontend:</b> Dashboard de perfil para consultar aulas a cargo e incidencias reportadas.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Recursos CRUD -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-08
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Recursos] Refactorización a Recursos & CRUD</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-indigo-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        31 Mar – 16 Abr (S7 a S8)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-08] Refactorización de BD a Recursos (S7)</strong><br>
+                                    • <b>Inicio:</b> 31 Mar | <b>Fin:</b> 06 Abr<br>
+                                    • <b>DB:</b> Migración para cambiar el término "productos" a "recursos" en tablas relacionales.<br>
+                                    • <b>Backend:</b> Creación de RecursoController and actualización de modelos Eloquent.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-08] Vistas Blade de Recursos (S8)</strong><br>
+                                    • <b>Inicio:</b> 07 Abr | <b>Fin:</b> 16 Abr<br>
+                                    • <b>Frontend:</b> Maquetación final de vistas crear, editar, listar y mostrar recursos educativos.<br>
+                                    • <b>Aesthetics:</b> Tarjetas de vidrio translúcido con glows interactivos por categoría.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Mis Incidencias -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-09
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Filtros] Buscador "Mis Incidencias" Glassmorphic</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-indigo-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        31 Mar – 23 Abr (S7 a S9)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-09] Panel Mis Incidencias (S7)</strong><br>
+                                    • <b>Inicio:</b> 31 Mar | <b>Fin:</b> 06 Abr<br>
+                                    • <b>Backend:</b> Filtros dinámicos en base de datos (`whereHas` de recursos e incidencias).<br>
+                                    • <b>Frontend:</b> UI inicial del panel interactivo de búsqueda.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-09] Estilo Glassmorphic (S8)</strong><br>
+                                    • <b>Inicio:</b> 07 Abr | <b>Fin:</b> 16 Abr<br>
+                                    • <b>Frontend:</b> Selectores en vidrio esmerilado con opciones dinámicas por estado (Abierto, En Proceso, Resuelto).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-09] Optimización Responsiva (S9)</strong><br>
+                                    • <b>Inicio:</b> 17 Abr | <b>Fin:</b> 23 Abr<br>
+                                    • <b>Backend:</b> Paginación Lazy Loading optimizada en base de datos.<br>
+                                    • <b>Frontend:</b> Estilos responsivos adaptables a teléfonos de personal de mantenimiento.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Reporte Incidencias -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-10
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Reportes] Registro de Fallas/Daños & Llaves</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-indigo-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        07 Abr – 30 Abr (S8 a S10)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-10] Registro de Incidencias (S8)</strong><br>
+                                    • <b>Inicio:</b> 07 Abr | <b>Fin:</b> 16 Abr<br>
+                                    • <b>Frontend:</b> Captura de detalles (título, descripción, severidad) y recurso afectado en un ambiente.<br>
+                                    • <b>Backend:</b> Creación del IncidenciaController.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-10] Consistencia en Llaves (S9)</strong><br>
+                                    • <b>Inicio:</b> 17 Abr | <b>Fin:</b> 23 Abr<br>
+                                    • <b>DB:</b> Validación relacional para asegurar que el recurso pertenece al ambiente donde se reporta.<br>
+                                    • <b>Backend:</b> Reglas de validación en Requests de Laravel.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-10] Pruebas de Integridad (S10)</strong><br>
+                                    • <b>Inicio:</b> 24 Abr | <b>Fin:</b> 30 Abr<br>
+                                    • <b>Backend:</b> Pruebas unitarias de borrado lógico (SoftDeletes) en recursos y preservación histórica de incidencias.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+
+                    <!-- 4. SPRINT 3 -->
+                    <tr class="bg-purple-500/5 group">
+                        <td class="p-4 font-bold text-purple-400 uppercase tracking-wide sticky left-0 bg-[#111a33] group-hover:bg-[#162345] border-r border-slate-850 transition-colors z-10">
+                            4. Sprint 3: Transacciones de Stock y Control UI de Incidencias
+                        </td>
+                        <td colspan="16" class="p-4 bg-purple-500/[0.01]"></td>
+                    </tr>
+
+                    <!-- Movimientos -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-11
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Movimientos] Transacciones (tipo "ajuste" DB)</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-purple-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        01 May – 16 May (S11 a S12)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-11] Transacción Ajuste DB (S11)</strong><br>
+                                    • <b>Inicio:</b> 01 May | <b>Fin:</b> 07 May<br>
+                                    • <b>DB:</b> Adición del tipo 'ajuste' en el campo enum de la tabla de movimientos.<br>
+                                    • <b>Backend:</b> Creación del MovimientoController para procesar stock.<br>
+                                    • <b>Logic:</b> Suma/resta lógica del stock según movimiento.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-11] Historial de Ajustes (S12)</strong><br>
+                                    • <b>Inicio:</b> 08 May | <b>Fin:</b> 16 May<br>
+                                    • <b>Frontend:</b> Pantalla de historial de transacciones.<br>
+                                    • <b>Backend:</b> Registro obligatorio del autor del ajuste físico.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- GlassSelect -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-12
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[GlassSelect] Selección en Modales de Stock</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-purple-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        01 May – 16 May (S11 a S12)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-12] Componente GlassSelect (S11)</strong><br>
+                                    • <b>Inicio:</b> 01 May | <b>Fin:</b> 07 May<br>
+                                    • <b>Frontend:</b> Componente personalizado de selectores interactivos con estética traslúcida.<br>
+                                    • <b>Design:</b> Manejo de listas desplegables sobre modales oscuros.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-active-cell h-8 rounded-md">
+                                <span class="tooltip-custom">
+                                    <strong>[TS-12] Integración de Stock (S12)</strong><br>
+                                    • <b>Inicio:</b> 08 May | <b>Fin:</b> 16 May<br>
+                                    • <b>Frontend:</b> Sincronización del input con los datos del recurso seleccionado.<br>
+                                    • <b>Backend:</b> Validación del ID de recurso enviado por API.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Z-Index Resolution -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-13
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[UI Fix] Flujo de Estados, Modales & Z-Index</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-purple-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        24 May – 06 Jun (S14 a S15)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md tooltip-right-align">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-13] Resolución Z (S14) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 24 May | <b>Fin:</b> 30 May<br>
+                                    • <b>Frontend:</b> Ajuste de z-index para evitar que el pie de página del modal tape el GlassSelect.<br>
+                                    • <b>Backend:</b> Lógica de cambio de estado (Abierto -> En Proceso -> Resuelto).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-13] Flujos UI (S15) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 31 May | <b>Fin:</b> 06 Jun<br>
+                                    • <b>Frontend:</b> Corrección del overlay del modal oscuro backdrop para habilitar clics de fondo.<br>
+                                    • <b>UX:</b> Pruebas de usabilidad del flujo de incidencias en caliente.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+
+                    <!-- 5. CIERRE -->
+                    <tr class="bg-orange-500/5 group">
+                        <td class="p-4 font-bold text-orange-400 uppercase tracking-wide sticky left-0 bg-[#161a29] group-hover:bg-[#1f243c] border-r border-slate-850 transition-colors z-10">
+                            5. Cierre, Auditoría de Seguridad & Seeders de Prueba
+                        </td>
+                        <td colspan="16" class="p-4 bg-orange-500/[0.01]"></td>
+                    </tr>
+
+                    <!-- Auditoria -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-14
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Auditoría] Penetración de Roles & Validación APIs</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-orange-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        17 May – 30 May (S13 a S14)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-14] Penetración (S13) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 17 May | <b>Fin:</b> 23 May<br>
+                                    • <b>Backend:</b> Validación de políticas de endpoints de API para evitar simulación de Administradores.<br>
+                                    • <b>Fix:</b> Ocultamiento de contraseñas de creadores en respuestas JSON.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-14] Auditoría (S14) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 24 May | <b>Fin:</b> 30 May<br>
+                                    • <b>Backend:</b> Protección completa de rutas CRUD de ambientes mediante Policies de Laravel.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Seeders -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-15
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Seeders] Poblamiento Masivo & Pruebas Faker</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-orange-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        24 May – 06 Jun (S14 a S15)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-15] Seeders Faker (S14) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 24 May | <b>Fin:</b> 30 May<br>
+                                    • <b>DB:</b> Configuración de seeders maestros complejos de Recursos e Incidencias reales.<br>
+                                    • <b>Faker:</b> Simulación de 6 meses de transacciones y estados de incidencias.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-15] Pruebas Carga (S15) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 31 May | <b>Fin:</b> 06 Jun<br>
+                                    • <b>DB:</b> Consultas optimizadas con paginación avanzada para bases con más de 10k registros.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- QA Despliegue -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-16
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[QA/Puesta] QA de Integración, Producción & Capacitación</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-orange-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        17 May – 06 Jun (S13 a S15)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-16] QA Integración (S13) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 17 May | <b>Fin:</b> 23 May<br>
+                                    • <b>Backend/Frontend:</b> Pruebas integrales de flujo de incidencias desde su apertura hasta cierre.<br>
+                                    • <b>Report:</b> Detección de colisiones menores de CSS.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-16] Servidor Real (S14) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 24 May | <b>Fin:</b> 30 May<br>
+                                    • <b>Server:</b> Setup de Apache, PHP-FPM, MySQL en servidor real de producción.<br>
+                                    • <b>Cache:</b> Optimización de configs de Laravel (`route:cache`, `config:cache`).
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-16] Docente PIP (S15) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 31 May | <b>Fin:</b> 06 Jun<br>
+                                    • <b>User:</b> Formación de Directores y Docentes PIP asignados a las aulas de innovación.<br>
+                                    • <b>Manual:</b> Entrega de guías rápidas de usuario.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+
+                    <!-- 6. ENTREGA FINAL -->
+                    <tr class="bg-orange-500/5 group">
+                        <td class="p-4 font-bold text-orange-400 uppercase tracking-wide sticky left-0 bg-[#0e1a2c] group-hover:bg-[#12233c] border-r border-slate-850 transition-colors z-10 font-sans">
+                            6. Entrega Final & Soporte Activo
+                        </td>
+                        <td colspan="16" class="p-4 bg-orange-500/[0.01]"></td>
+                    </tr>
+
+                    <!-- Documentación -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-17
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Docu] Especificaciones de APIs & DB</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-orange-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        31 May – 06 Jun (S15)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-17] Docu Técnica (S15) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 31 May | <b>Fin:</b> 06 Jun<br>
+                                    • <b>Architect:</b> Escritura del manual técnico del backend (controladores, middleware, base de datos).<br>
+                                    • <b>APIs:</b> Documentación de endpoints REST y respuestas de incidencias.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                    </tr>
+
+                    <!-- Proyecto implementado y Monitoreado -->
+                    <tr class="hover:bg-slate-800/20 transition-colors">
+                        <td class="p-3 pl-8 sticky left-0 bg-[#0f172a] hover:bg-[#182235] border-r border-slate-800/60 z-10 truncate">
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 text-[10px] font-mono rounded font-semibold shrink-0">
+                                    TS-18
+                                </span>
+                                <div class="truncate">
+                                    <span class="block text-slate-200 font-semibold text-xs md:text-sm truncate">[Soporte] Monitoreo de Logs & Mantenimiento Activo</span>
+                                    <span class="block text-[10px] text-slate-400 font-normal mt-0.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3 text-orange-400/80 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        31 May – 16 Jun (S15 a S16)
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40"></td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-18] Lanzamiento (S15) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 31 May | <b>Fin:</b> 06 Jun<br>
+                                    • <b>System:</b> Puesta en producción real y monitoreo en tiempo real.<br>
+                                    • <b>Logs:</b> Configuración de Laravel logs y detección de excepciones.
+                                </span>
+                            </div>
+                        </td>
+                        <td class="p-1 border-l border-slate-800/40">
+                            <div class="gantt-wait-cell h-8 rounded-md">
+                                <span class="tooltip-custom tooltip-right-align">
+                                    <strong>[TS-18] Estabilidad (S16) • [Espera]</strong><br>
+                                    • <b>Inicio:</b> 07 Jun | <b>Fin:</b> 16 Jun<br>
+                                    • <b>Post-Lanzamiento:</b> Corrección de consultas SQL redundantes y afinamiento de índices.<br>
+                                    • <b>Feedback:</b> Ajustes menores de flujos a partir del uso real docente.
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Fictional Discussions Bitacoras -->
+        <div class="glass-panel rounded-2xl p-6 space-y-6 border border-slate-800 relative z-10">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                Bitácoras de Discusiones de Ingeniería & Retrospectivas (Ficticias)
+            </h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs leading-relaxed text-slate-300">
+                <!-- Month 1 -->
+                <div class="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 space-y-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">1er Mes (16 Feb – 16 Mar)</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Debate de Base de Datos y Permisos Pivot</h3>
+                    <p><strong>Discusión:</strong> ¿Por qué usar una relación pivot en lugar de roles globales para la gestión de las aulas?</p>
+                    <p><em>Conclusión del Equipo:</em> Un docente puede ser responsable total del Aula A, pero colaborador en el Laboratorio B, y solo lectura en la Biblioteca. Asociar un rol directo en el modelo User no nos daba la granularidad necesaria. Optamos por asociar un atributo <code>tipo_acceso</code> en la tabla pivot <code>almacen_user</code>, permitiendo al método <code>puedeGestionarAlmacen()</code> interceptar de forma precisa los permisos locales.</p>
+                </div>
+                
+                <!-- Month 2 -->
+                <div class="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 space-y-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">2do Mes (17 Mar – 16 Abr)</span>
+                    <h3 class="text-sm font-bold text-white mt-1">El Gran Dilema de Refactorizar a Recursos</h3>
+                    <p><strong>Discusión:</strong> El cliente solicitó cambiar la terminología de "Productos" a "Recursos" en mitad del sprint. ¿Aceptamos el cambio?</p>
+                    <p><em>Conclusión del Equipo:</em> Renombrar la tabla en base de datos e interfaces de visualización en este punto generaba un riesgo de cascada en modelos Eloquent y controladores. Acordamos crear una migración de refactorización limpia, renombrando la tabla a <code>recursos</code>, updating relations de incidencias y actualizando los formularios de creación <code>recursos/create.blade.php</code> para mantener coherencia semántica en todo el código.</p>
+                </div>
+
+                <!-- Month 3 -->
+                <div class="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 space-y-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">3er Mes (17 Abr – 16 May)</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Resolución del Conflicto del Z-Index del GlassSelect</h3>
+                    <p><strong>Discusión:</strong> Al abrir el modal de "Ajustar Disponibilidad", el desplegable <code>GlassSelect</code> quedaba oculto detrás del footer del modal.</p>
+                    <p><em>Conclusión del Equipo:</em> El modal poseía una propiedad de CSS de <code>overflow: hidden</code> que cortaba los desplegables. Decidimos aislar el contexto de apilamiento modificando las clases de z-index y convirtiendo la posición del contenedor de GlassSelect a relative. De este modo, el dropdown flotaba perfectamente por encima del pie de página y la capa backdrop oscura del modal, logrando una interacción limpia y premium.</p>
+                </div>
+
+                <!-- Month 4 -->
+                <div class="p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 space-y-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded">4to Mes (17 May – 16 Jun)</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Retrospectiva de Despliegue y Capacitación</h3>
+                    <p><strong>Discusión:</strong> ¿Cómo reaccionaron los Docentes PIP al sistema de reportes en producción?</p>
+                    <p><em>Conclusión del Equipo:</em> Durante la capacitación en vivo, los docentes expresaron que buscar un recurso específico para reportar una falla tomaba demasiados clics. En la semana S15, acordamos agregar un botón flotante directo en el panel de navegación de cada ambiente llamado "Reportar Falla Rápida", el cual carga de forma predictiva el recurso con mayor frecuencia de uso, recortando el tiempo de operación a la mitad.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="glass-panel rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-400 border border-slate-800/80 relative z-10">
+            <div>
+                Desarrollado para el sistema de control de inventario de <strong>InnovaProyect (GVP-Inventario)</strong>.
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1">
+                    <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span> Actividad Planificada (S1 a S12)
+                </span>
+                <span class="flex items-center gap-1">
+                    <span class="w-3.5 h-3.5 rounded bg-orange-500 inline-block shadow-[0_0_8px_rgba(249,115,22,0.5)]"></span> Periodo Sin Actividad / Espera (S13 a S16)
+                </span>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
